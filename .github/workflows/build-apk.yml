@@ -21,7 +21,9 @@ jobs:
         run: |
           rm -rf build-src
           mkdir -p build-src
-          unzip -q arrabli-src.zip -d build-src
+          Z=$(ls arrabli-[0-9]*.zip | sort -V | tail -1)
+          echo "source: $Z"
+          unzip -q "$Z" -d build-src
           echo "sdk.dir=$ANDROID_SDK_ROOT" > build-src/local.properties
       - name: Read version
         id: ver
