@@ -23,6 +23,11 @@ jobs:
           mkdir -p build-src
           unzip -q arrabli-src.zip -d build-src
           echo "sdk.dir=$ANDROID_SDK_ROOT" > build-src/local.properties
+      - name: Read version
+        id: ver
+        run: |
+          V=$(sed -n 's/.*versionName "\([0-9.]*\)".*/\1/p' build-src/app/build.gradle | head -1)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: Build release APK
         working-directory: build-src
         run: gradle --no-daemon assembleRelease
@@ -31,7 +36,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: arrabli 1.0.0
-          body: "First testable build: screen capture + text recognition + Arabic translation overlay."
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: arrabli ${{ steps.ver.outputs.version }}
+          body: "arrabli screen translator build"
           files: arrabli.apk
