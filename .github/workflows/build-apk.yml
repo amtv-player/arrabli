@@ -1,0 +1,37 @@
+name: build-apk
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Unzip source
+        run: |
+          rm -rf build-src
+          mkdir -p build-src
+          unzip -q arrabli-src.zip -d build-src
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > build-src/local.properties
+      - name: Build release APK
+        working-directory: build-src
+        run: gradle --no-daemon assembleRelease
+      - name: Copy APK
+        run: cp build-src/app/build/outputs/apk/release/app-release.apk arrabli.apk
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: arrabli 1.0.0
+          body: "First testable build: screen capture + text recognition + Arabic translation overlay."
+          files: arrabli.apk
