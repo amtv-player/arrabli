@@ -1,31 +1,23 @@
-# arrabli — build notes (for the next task agent)
+# arrabli — نسخة الجوال (BUILD NOTES)
 
-- Repo: https://github.com/amtv-player/arrabli (public). Release asset name: `arrabli.apk`.
-- Download URL inside the app: https://github.com/amtv-player/arrabli/releases/latest/download/arrabli.apk
-- Update check inside the app: GitHub API `/repos/amtv-player/arrabli/releases/latest`, compared to `BuildConfig.VERSION_NAME`.
-- Versions shipped: v1.0.0 (region mode), v1.1.0 (full-screen mode), v1.2.0 (camera-on-TV mode).
+- Repo: https://github.com/amtv-player/arrabli (عام). أصل الإصدار: `arrabli.apk` (ثابت بهالاسم).
+- رابط التحميل داخل التطبيق: https://github.com/amtv-player/arrabli/releases/latest/download/arrabli.apk
+- فحص التحديث داخل التطبيق: GitHub API `/repos/amtv-player/arrabli/releases/latest` مقابل `BuildConfig.VERSION_NAME`.
+- الإصدارات المنشورة: v1.0.0 (وضع المربع)، v1.1.0 (كل الشاشة)، v1.2.0 (كاميرا)، v1.2.1 (تصقيل الكاميرا).
+- المصدر الكامل لكل إصدار داخل الـzip: `arrabli-1.2.1.zip` (أحدث نسخة).
 
-## How to ship a new version
-1. Bump `versionCode` and `versionName` in `app/build.gradle`.
-2. Build the source zip named `arrabli-<version>.zip`:
-   `cd /tmp/tc/app && rm -rf app/build build .gradle local.properties && zip -qr /downloads/arrabli-<version>.zip . -x '*.apk' -x '*/build/*'`
-3. Upload it to the repo root with the GitHub web upload (limit 25 MiB — the APK itself is ~49 MiB, which is why only the source zip is committed).
-4. The CI workflow takes `arrabli-[0-9]*.zip` with the highest version, builds it and publishes release `v<versionName>`.
-   GitHub's upload page renames a file to `name (2).zip` if a file of that name already exists — versioned names avoid that.
+## البناء
+1. فكّ `arrabli-1.2.1.zip` في /tmp/app.
+2. مفتاح التوقيع: `arrabli-keystore.jks` من المستودع الخاص `amtv-player/arrabli-private` (الاسم والكلمات في `KEY.txt` هناك). انسخه إلى `app/app.jks` أو عدّل `storeFile` في `app/build.gradle`.
+3. `local.properties`: `sdk.dir=<Android SDK>`.
+4. سلسلة الأدوات: JDK 17 (Temurin) + Gradle 8.7 + AGP 8.5.2 + compileSdk/targetSdk 34 + minSdk 24 + ML Kit text-recognition 16.0.1 (مدمج) + translate 17.0.3 + CameraX 1.3.4 + androidx.activity 1.8.2.
+5. `gradle --no-daemon assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+6. ارفع الـAPK كأصل إصدار جديد باسم `arrabli.apk` بالضبط، والـtag = `v<versionName>`.
 
-## Build environment
-- JDK 17 (Temurin), Gradle 8.7, AGP 8.5.2, compileSdk/targetSdk 34, minSdk 24.
-- ML Kit text-recognition 16.0.1 (bundled) + translate 17.0.3, CameraX 1.3.4, androidx.activity 1.8.2.
-- Signing: `app/arrabli.jks`, alias `arrabli`, store/key password `arrabli2026`. Must stay identical across versions or Android refuses the update.
-- The `/workspace` mount silently drops some files during a large `unzip`; extract toolchains into /tmp.
+## ملاحظات
+- CameraX بيجرّ kotlin-stdlib-jdk7/jdk8 1.6.21 وبيتعارض مع kotlin-stdlib 1.8.22؛ الحل موجود في `constraints` داخل `app/build.gradle`.
+- الأوضاع: 0 مربع الترجمة، 1 كل الشاشة، 2 كاميرا (`CameraTranslateActivity`).
+- ملاحظة أمنية: الإصدارات القديمة (1.1.0، 1.2.0، 1.2.1) تحتوي نسخة من المفتاح وكلمة السر داخل الـzip العام. اعتبر المفتاح عاماً؛ التفاصيل في `KEY.txt` بالمستودع الخاص.
 
-## Modes
-- Mode 0 (default): reads only the user-chosen subtitle box, one translation, one overlay line. Fastest.
-- Mode 1: full-screen OCR, groups ML Kit text blocks, translates up to 4/8/12 blocks (density setting), draws each Arabic block over its English position with a non-touchable full-screen overlay. Default refresh 1.8 s.
-- Mode 2: camera mode — `CameraTranslateActivity` (CameraX). Live preview, region picker over the preview (Prefs `cl/ct/cr/cb`), ImageAnalysis RGBA 1280x720 every 1.2 s, OCR → translate → big text at the bottom. Stabilisation: a reading is skipped when identical or >88% similar (Levenshtein) to the last one. Font 16–64 sp.
-
-## Dependency note
-CameraX pulls kotlin-stdlib-jdk7/jdk8 1.6.21 which clashes with kotlin-stdlib 1.8.22 (duplicate classes). Fixed with `constraints { kotlin-stdlib-jdk7/jdk8:1.8.22 }` in app/build.gradle.
-
-## Untested
-Nothing has been run on a device or emulator yet (no emulator available here). Compiled, signed, dex-verified and structurally installable; first real test is the user's Redmi 13.
+## غير متحقَّق
+ولا وضع انجرّب على جهاز حقيقي (ما في محاكي في بيئة البناء). المترجَم والموقّع موجود، والاختبار الحقيقي عند المستخدم.
